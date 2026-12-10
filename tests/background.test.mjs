@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {removeBackgroundPixels} from '../dist/js/background.js';
+import {registry} from '../dist/js/nodes.js';
+import {order} from '../dist/js/engine.js';
+import {templates,fromTemplate} from '../dist/js/templates.js';
+const fixture=(w,h,color=[255,255,255,255])=>{const d=new Uint8ClampedArray(w*h*4);for(let i=0;i<w*h;i++)d.set(color,i*4);return d};
+const set=(d,w,x,y,rgba)=>d.set(rgba,(y*w+x)*4);
+const alpha=(d,w,x,y)=>d[(y*w+x)*4+3];
+const options={color:'auto',tolerance:10,soften:0};
+test('background: auto detects white border and preserves red object',()=>{const d=fixture(5,5);for(let x=1;x<4;x++)for(let y=1;y<4;y++)set(d,5,x,y,[160,20,20,255]);const r=removeBackgroundPixels(d,5,5,options);assert.deepEqual(r,{removed:16,color:'#ffffff'});assert.equal(alpha(d,5,0,0),0);assert.equal(alpha(d,5,2,2),255);assert.deepEqual([...d.slice(48,52)],[160,20,20,255])});
+test('background: disconnected white foreground detail is not erased',()=>{const d=fixture(5,5);for(let x=1;x<4;x++)for(let y=1;y<4;y++)set(d,5,x,y,[0,0,0,255]);set(d,5,2,2,[255,255,255,255]);removeBackgroundPixels(d,5,5,options);assert.equal(alpha(d,5,2,2),255)});
+test('background: explicit hex, nonwhite background and partial transparency',()=>{const d=fixture(3,3,[0,150,0,255]);set(d,3,1,1,[255,0,0,120]);const r=removeBackgroundPixels(d,3,3,{color:'#009600',tolerance:0,soften:0});assert.equal(r.removed,8);assert.equal(alpha(d,3,1,1),120)});
+test('background: softness changes only boundary alpha and preserves RGB',()=>{const d=fixture(5,5);for(let x=1;x<4;x++)for(let y=1;y<4;y++)set(d,5,x,y,[220,220,220,255]);removeBackgroundPixels(d,5,5,{color:'#ffffff',tolerance:5,soften:15});assert.ok(alpha(d,5,1,1)>0&&alpha(d,5,1,1)<255);assert.equal(alpha(d,5,2,2),255);assert.equal(d[(1*5+1)*4],220)});
+test('background: preserves existing transparent image pixels',()=>{const d=fixture(3,3,[0,0,0,0]);set(d,3,1,1,[255,0,0,100]);const r=removeBackgroundPixels(d,3,3,{color:'#ffffff',tolerance:0,soften:0});assert.equal(r.removed,0);assert.equal(alpha(d,3,1,1),100)});
+test('background: invalid colors, tolerance, dimensions and resource bounds rejected',()=>{const d=fixture(2,2);assert.throws(()=>removeBackgroundPixels(d,2,2,{...options,color:'red'}),/hex/);assert.throws(()=>removeBackgroundPixels(d,2,2,{...options,tolerance:101}),/between/);assert.throws(()=>removeBackgroundPixels(d,4000,4000,options),/megapixels/);assert.throws(()=>removeBackgroundPixels(d,3,2,options),/megapixels/)});
+test('background: registry exposes typed image tool, and transparent asset template validates',()=>{const def=registry.get('remove-background');assert.equal(def.inputs[0].kind,'image');assert.equal(def.outputs[0].kind,'image');const t=templates.find(t=>t.name==='Transparent product image pack');assert.equal(order(fromTemplate(t)).length,5)});
