@@ -6,10 +6,7 @@ import * as db from './storage.js';
 import { templates, fromTemplate } from './templates.js';
 import { zip } from './zip.js';
 import { stringifyCSV } from './csv.js';
-import { inject } from '@vercel/analytics';
 
-// Initialize Vercel Web Analytics once, outside the render cycle.
-inject();
 
 const root = document.querySelector<HTMLElement>('#app')!;
 const $ = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined)
