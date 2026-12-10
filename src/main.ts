@@ -6,6 +6,11 @@ import * as db from './storage.js';
 import { templates, fromTemplate } from './templates.js';
 import { zip } from './zip.js';
 import { stringifyCSV } from './csv.js';
+import { inject } from '@vercel/analytics';
+
+// Initialize Vercel Web Analytics once, outside the render cycle.
+inject();
+
 const root = document.querySelector<HTMLElement>('#app')!;
 const $ = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string) => { const e = document.createElement(tag); e.className = cls; if (text !== undefined)
     e.textContent = text; return e; };
@@ -142,7 +147,7 @@ function home(main: HTMLElement) {
     const popular=div('grid popular-grid',...['remove-background','resize','images-pdf','json-format'].map(id=>{const d=registry.get(id)!;const descriptions:Record<string,string>={'remove-background':'Make plain backgrounds transparent.','resize':'Resize images without the guesswork.','images-pdf':'Turn images into a single PDF.','json-format':'Clean up and format JSON.'};const b=tile(d.label,descriptions[id],categoryIcon(d.category),()=>quickTool(id),d.category);if(id==='remove-background')b.classList.add('featured-tool');return b;}));
     const search=inp('','Search all tools…',()=>{});const searchForm=$('form','home-search');searchForm.append(icon('search'),search,button('Search',()=>{quickSearch=search.value;void navigate('tools');},'small'));searchForm.onsubmit=e=>{e.preventDefault();quickSearch=search.value;void navigate('tools');};
     pg.append(section('Popular tools',popular,button('All tools',()=>void navigate('tools'),'ghost small','arrow')),searchForm,section('Explore tools',categories),section('Featured workflows',templateGrid(['Image optimizer','Transparent product image pack','Dataset audit and cleanup','Verified file archive'].map(n=>templates.find(t=>t.name===n)!)),button('All templates',()=>void navigate('templates'),'ghost small','arrow')));
-    pg.append(div('privacy',icon('shield'),$('span','','Files stay in your browser. Workflows are saved on this device. No uploads, analytics or paid APIs.')));main.append(pg);
+    pg.append(div('privacy',icon('shield'),$('span','','Files stay in your browser. Workflows are saved on this device. No file uploads. Cookie-free website analytics.')));main.append(pg);
 }
 function templatePage(main: HTMLElement) {
     const results=div('stack'), search=inp('','Search templates',()=>{}), count=$('p','muted smalltext');
@@ -170,7 +175,7 @@ function settings(main: HTMLElement) { const storage = $('p', 'muted smalltext',
     return; await flush(); await db.clearAll(); try {
     localStorage.removeItem('flowkit.active');
 }
-catch { } workflows = []; w = newWorkflow(); prefs = clone(db.defaultPrefs); runtimeFiles = []; runtimeText = ''; outputs = []; theme(); render(); toast('Local data cleared'); }, 'danger'))), div('settings-card', $('h2', '', 'Privacy & shortcuts'), $('p', 'muted smalltext', 'Files and runtime text are kept in memory. Saved node parameters and workflow names are local, and included in exports. No telemetry. Static assets are downloaded from this origin only.'), $('p', 'smalltext', 'Ctrl/⌘ Z: undo · Ctrl/⌘ Shift Z: redo · Delete: remove selected · Ctrl/⌘ D: duplicate · Ctrl/⌘ Enter: run · Ctrl/⌘ S: save'), $('p', 'muted tiny', 'FlowKit 0.3.0 · MIT · Chromium recommended. No existing-PDF editing or media transcoding.'))); main.append(div('page', $('h1', '', 'Settings'), cards)); }
+catch { } workflows = []; w = newWorkflow(); prefs = clone(db.defaultPrefs); runtimeFiles = []; runtimeText = ''; outputs = []; theme(); render(); toast('Local data cleared'); }, 'danger'))), div('settings-card', $('h2', '', 'Privacy & shortcuts'), $('p', 'muted smalltext', 'Files and runtime text are kept in memory. Saved node parameters and workflow names are local, and included in exports. Vercel Web Analytics collects cookie-free website traffic statistics. File and workflow contents are not sent to analytics.'), $('p', 'smalltext', 'Ctrl/⌘ Z: undo · Ctrl/⌘ Shift Z: redo · Delete: remove selected · Ctrl/⌘ D: duplicate · Ctrl/⌘ Enter: run · Ctrl/⌘ S: save'), $('p', 'muted tiny', 'FlowKit 0.3.0 · MIT · Chromium recommended. No existing-PDF editing or media transcoding.'))); main.append(div('page', $('h1', '', 'Settings'), cards)); }
 function addNode(type: string, x?: number, y?: number) { if (w.nodes.length >= 100) {
     toast('Workflow limit: 100 nodes');
     return;
@@ -266,7 +271,7 @@ function applyView() { const world = document.querySelector<HTMLElement>('.world
     world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.z})`; const z = document.querySelector('#zoom-label'); if (z)
     z.textContent = Math.round(view.z * 100) + '%'; }
 function fit() { const c = document.querySelector<HTMLElement>('.canvas'); if (!c || !c.clientWidth || !w.nodes.length)
-    return; const minX = Math.min(...w.nodes.map(n => n.x)), minY = Math.min(...w.nodes.map(n => n.y)), maxX = Math.max(...w.nodes.map(n => n.x + 192)), maxY = Math.max(...w.nodes.map(n => n.y + 100)); view.z = Math.min(1.15, Math.max(.15, Math.min((c.clientWidth - 65) / (maxX - minX), (c.clientHeight - 75) / (maxY - minY)))); view.x = (c.clientWidth - (maxX - minX) * view.z) / 2 - minX * view.z; view.y = Math.max(15, (c.clientHeight - (maxY - minY) * view.z) / 2) - minY * view.z; applyView(); }
+    return; const minX = Math.min(...w.nodes.map(n => n.x)), minY = Math.min(...w.nodes.map(n => n.y)), maxX = Math.max(...w.nodes.map(n => n.x + 192)), maxY = Math.max(...w.nodes.map(n => n.y + 100)); view.z = Math.min(1.15, Math.max(.15, Math.min((c.clientWidth - 65) / (maxX - minX), (c.clientHeight - 75) / (maxY - minY)))); view.x = (c.clientWidth - (maxX - minX) * view.z) / 2 - minX * view.z; view.y = Math.max(15, (c.clientHeight - (maxY - minY) * view.z) / 2 - minY * view.z); applyView(); }
 function edgeSVG() { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'edges'); for (const e of w.edges) {
     const a = w.nodes.find(x => x.id === e.from), b = w.nodes.find(x => x.id === e.to);
     if (!a || !b)

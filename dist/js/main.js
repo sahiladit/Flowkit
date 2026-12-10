@@ -6,6 +6,9 @@ import * as db from './storage.js';
 import { templates, fromTemplate } from './templates.js';
 import { zip } from './zip.js';
 import { stringifyCSV } from './csv.js';
+import { inject } from '@vercel/analytics';
+// Initialize Vercel Web Analytics once, outside the render cycle.
+inject();
 const root = document.querySelector('#app');
 const $ = (tag, cls = '', text) => {
     const e = document.createElement(tag);
@@ -273,7 +276,7 @@ function home(main) {
     searchForm.append(icon('search'), search, button('Search', () => { quickSearch = search.value; void navigate('tools'); }, 'small'));
     searchForm.onsubmit = e => { e.preventDefault(); quickSearch = search.value; void navigate('tools'); };
     pg.append(section('Popular tools', popular, button('All tools', () => void navigate('tools'), 'ghost small', 'arrow')), searchForm, section('Explore tools', categories), section('Featured workflows', templateGrid(['Image optimizer', 'Transparent product image pack', 'Dataset audit and cleanup', 'Verified file archive'].map(n => templates.find(t => t.name === n))), button('All templates', () => void navigate('templates'), 'ghost small', 'arrow')));
-    pg.append(div('privacy', icon('shield'), $('span', '', 'Files stay in your browser. Workflows are saved on this device. No uploads, analytics or paid APIs.')));
+    pg.append(div('privacy', icon('shield'), $('span', '', 'Files stay in your browser. Workflows are saved on this device. No file uploads. Cookie-free website analytics.')));
     main.append(pg);
 }
 function templatePage(main) {
@@ -372,7 +375,7 @@ function settings(main) {
         theme();
         render();
         toast('Local data cleared');
-    }, 'danger'))), div('settings-card', $('h2', '', 'Privacy & shortcuts'), $('p', 'muted smalltext', 'Files and runtime text are kept in memory. Saved node parameters and workflow names are local, and included in exports. No telemetry. Static assets are downloaded from this origin only.'), $('p', 'smalltext', 'Ctrl/⌘ Z: undo · Ctrl/⌘ Shift Z: redo · Delete: remove selected · Ctrl/⌘ D: duplicate · Ctrl/⌘ Enter: run · Ctrl/⌘ S: save'), $('p', 'muted tiny', 'FlowKit 0.3.0 · MIT · Chromium recommended. No existing-PDF editing or media transcoding.')));
+    }, 'danger'))), div('settings-card', $('h2', '', 'Privacy & shortcuts'), $('p', 'muted smalltext', 'Files and runtime text are kept in memory. Saved node parameters and workflow names are local, and included in exports. Vercel Web Analytics collects cookie-free website traffic statistics. File and workflow contents are not sent to analytics.'), $('p', 'smalltext', 'Ctrl/⌘ Z: undo · Ctrl/⌘ Shift Z: redo · Delete: remove selected · Ctrl/⌘ D: duplicate · Ctrl/⌘ Enter: run · Ctrl/⌘ S: save'), $('p', 'muted tiny', 'FlowKit 0.3.0 · MIT · Chromium recommended. No existing-PDF editing or media transcoding.')));
     main.append(div('page', $('h1', '', 'Settings'), cards));
 }
 function addNode(type, x, y) {
@@ -563,7 +566,7 @@ function fit() {
     const minX = Math.min(...w.nodes.map(n => n.x)), minY = Math.min(...w.nodes.map(n => n.y)), maxX = Math.max(...w.nodes.map(n => n.x + 192)), maxY = Math.max(...w.nodes.map(n => n.y + 100));
     view.z = Math.min(1.15, Math.max(.15, Math.min((c.clientWidth - 65) / (maxX - minX), (c.clientHeight - 75) / (maxY - minY))));
     view.x = (c.clientWidth - (maxX - minX) * view.z) / 2 - minX * view.z;
-    view.y = Math.max(15, (c.clientHeight - (maxY - minY) * view.z) / 2) - minY * view.z;
+    view.y = Math.max(15, (c.clientHeight - (maxY - minY) * view.z) / 2 - minY * view.z);
     applyView();
 }
 function edgeSVG() {
